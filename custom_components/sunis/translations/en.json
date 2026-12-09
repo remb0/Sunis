@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Sunis",
+        "description": "Choose the sources. Sunis starts in shadow mode.",
+        "data": {
+          "cover": "Awning",
+          "wind": "Wind speed",
+          "gust": "Wind gust",
+          "rain": "Forecast precipitation",
+          "local_wind": "Verified local wind alarm",
+          "inside": "Indoor temperature",
+          "outside": "Outdoor temperature",
+          "irradiance": "Irradiance",
+          "uv": "UV index",
+          "sun": "Sun position",
+          "weather": "Weather entity",
+          "migrate": "Copy legacy Sunscreen settings"
+        }
+      }
+    },
+    "error": {"invalid_settings": "{detail}"},
+    "abort": {"already_configured": "Sunis is already configured."}
+  }
+}

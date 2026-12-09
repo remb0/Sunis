@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sunis instellen",
+        "description": "Kies de bronnen. Sunis start in schaduwmodus.",
+        "data": {
+          "cover": "Zonnescherm",
+          "wind": "Windsnelheid",
+          "gust": "Windvlaag",
+          "rain": "Verwachte neerslag",
+          "local_wind": "Geverifieerd lokaal windalarm",
+          "inside": "Binnentemperatuur",
+          "outside": "Buitentemperatuur",
+          "irradiance": "Instraling",
+          "uv": "UV-index",
+          "sun": "Zonpositie",
+          "weather": "Weerkaart",
+          "migrate": "Kopieer bestaande Sunscreen-instellingen"
+        }
+      }
+    },
+    "error": {"invalid_settings": "{detail}"},
+    "abort": {"already_configured": "Sunis is al ingesteld."}
+  }
+}

@@ -1,0 +1,49 @@
+# Voeg als weergave toe aan een bestaand dashboard. Pas de entiteiten aan.
+title: Zonwering en weer
+path: sunis
+icon: mdi:awning-outline
+type: sections
+max_columns: 3
+sections:
+  - type: grid
+    column_span: 3
+    cards:
+      - type: custom:sunis-card
+        grid_options:
+          columns: full
+          rows: auto
+  - type: grid
+    cards:
+      - type: weather-forecast
+        entity: weather.buienradar
+        forecast_type: daily
+        show_current: true
+        show_forecast: true
+      - type: entities
+        title: Zon
+        entities:
+          - entity: sun.sun
+          - entity: sun.sun
+            type: attribute
+            attribute: next_rising
+            name: Zonsopkomst
+          - entity: sun.sun
+            type: attribute
+            attribute: next_setting
+            name: Zonsondergang
+  - type: grid
+    cards:
+      - type: statistics-graph
+        title: Woonkamer
+        entities:
+          - sensor.woonkamer_temperature
+          - sensor.woonkamer_humidity
+        days_to_show: 1
+        period: hour
+        stat_types: [mean]
+      # Optioneel, voeg toe als je de bestaande Neerslagkaart en bronnen gebruikt.
+      # - type: custom:neerslag-card
+      #   title: Neerslag
+      #   entities:
+      #     - sensor.neerslag_buienalarm_regen_data
+      #     - sensor.neerslag_buienradar_regen_data
