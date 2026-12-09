@@ -268,7 +268,7 @@ class SunisCard extends HTMLElement {
           `<option value="${escape(entry.value)}">${escape(entry.label)}</option>`).join("")}</datalist>` : ""}`;
     }
     const usableAdvice = field.advice != null && (typeof field.advice !== "string" || field.kind === "time");
-    const live = this.data.status.checks.find((item) => item.key === key.replace(/_limit|_min$/, ""));
+    const live = this.data.status.checks.find((item) => item.key === key.replace(/_(limit|min|release)$/, ""));
     return `<div class="setting"><div class="setting-name"><b>${escape(field.label)}</b>
       <details class="help"><summary aria-label="Uitleg over ${escape(field.label)}">i</summary><p>${escape(field.help)}</p></details>
       ${live && live.actual != null ? `<small>Meting nu · ${escape(format(live.actual))} ${escape(field.unit)}</small>` : ""}</div>

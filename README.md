@@ -22,7 +22,7 @@ Elke instelling toont **Huidig**, **Mijn nieuwe waarde** en **Advies**. Het ⓘ-
 
 | Groep | Instelbaar |
 | --- | --- |
-| Weerbeveiliging | Windsnelheid, windvlagen, regen, ouderdom van weerdata, wachttijd bij bronuitval en vrijgave na alarm. |
+| Weerbeveiliging | Windsnelheid, windvlagen, aparte vrijgavegrenzen, regen, ouderdom van weerdata, wachttijd bij bronuitval en vrijgave na alarm. |
 | Comfort | Binnen- en buitentemperatuur, instraling voor uitschuiven en intrekken, UV, azimutbereik en zonnehoogte. Een leeg temperatuur- of UV-criterium laat alleen de meting zien. |
 | Tijd en bediening | Dagvenster, seizoen, minimumduur van een comfortbesluit, wachttijd na een verzoek en duur van tijdelijke schaduw. Dagvensters en seizoenen mogen over hun grens heen lopen. |
 | Meldingen en export | Mobiele meldactie met dashboardlink, meldingen in schaduwmodus en Google Sheets-export op besluiten of periodiek. |
