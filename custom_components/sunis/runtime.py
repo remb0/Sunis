@@ -331,11 +331,18 @@ class Controller:
         service = settings["notify_service"]
         if not service or (not shadow and not settings["notify_enabled"]):
             return
+        self.side_effect("Meldingen", "notify", service.split(".", 1)[1], self.notification_data(title, reason))
+
+    def notification_data(self, title, reason):
         data = {"title": title, "message": reason}
-        if settings["dashboard_path"]:
-            data["data"] = {"clickAction": settings["dashboard_path"], "url": settings["dashboard_path"],
-                            "actions": [{"action": "URI", "title": "Open Sunis", "uri": settings["dashboard_path"]}]}
-        self.side_effect("Meldingen", "notify", service.split(".", 1)[1], data)
+        path = self.settings["dashboard_path"]
+        if path:
+            data["data"] = {
+                "clickAction": path,
+                "url": path,
+                "actions": [{"action": "URI", "title": "Open Sunis", "uri": path}],
+            }
+        return data
 
     def export(self, now, decision, cover):
         data = dict(Date=now.strftime("%Y-%m-%d"), Time=now.strftime("%H:%M:%S"),

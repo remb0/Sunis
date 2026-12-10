@@ -23,6 +23,7 @@ class SunisCard extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this.tab = "flow";
     this.group = "Weerbeveiliging";
+    this.historyHours = 0;
     this.draft = {};
     this.shadowRoot.innerHTML = `<link rel="stylesheet" href="${asset("sunis.css")}">
       <main class="sunis"><header><div class="brand"><img src="${asset("logo.png")}" alt=""><div><h1>Sunis</h1><p>Zonwering</p></div></div><div id="mode"></div></header>
@@ -61,7 +62,8 @@ class SunisCard extends HTMLElement {
       const first = !this.data || this.loadError;
       this.data = await this.request("get");
       this.loadError = "";
-      if (first || force || this.tab !== "settings") this.render();
+      if (first || force || (this.tab !== "settings" && this.tab !== "history")) this.render();
+      else if (this.tab === "history") this.renderHistoryEntries();
       else this.renderMode();
     } catch (error) {
       this.loadError = error.message || "Sunis is niet bereikbaar.";
@@ -88,7 +90,7 @@ class SunisCard extends HTMLElement {
       if (this.tab === "settings" && !this.choices) {
         try {
           this.choices = await this.request("choices");
-          if (this.tab === "settings" && this.group === "Bronnen") this.render();
+          if (this.tab === "settings") this.render();
         } catch (error) { this.message(error.message, true); }
       }
       return;
@@ -112,7 +114,10 @@ class SunisCard extends HTMLElement {
     button.disabled = true;
     this.message();
     try {
-      if (action === "preview") {
+      if (action === "test_notification") {
+        await this.request("test_notification", { service: this.proposed().notify_service });
+        this.message("Testmelding verstuurd naar Home Assistant.");
+      } else if (action === "preview") {
         this.previewValue = await this.request("preview", { settings: this.proposed() });
         this.renderPreview();
         this.byId("preview")?.focus();
@@ -153,6 +158,11 @@ class SunisCard extends HTMLElement {
   proposed() { return { ...(this.baseSettings || this.data.settings), ...this.draft }; }
 
   edit(event) {
+    if (event.target.id === "history-range") {
+      this.historyHours = Number(event.target.value);
+      this.renderHistoryEntries();
+      return;
+    }
     if (event.target.id === "handover") this.handover = event.target.checked;
     const { key } = event.target.dataset;
     if (!key || !this.data?.fields?.[key]) return;
@@ -160,6 +170,12 @@ class SunisCard extends HTMLElement {
     this.draft[key] = event.target.type === "checkbox" ? event.target.checked : event.target.value;
     this.previewValue = null;
     this.renderPreview();
+    if (key === "notify_service") this.updateTestButton();
+  }
+
+  updateTestButton() {
+    const button = this.byId("notification-test");
+    if (button) button.disabled = !this.choices?.notify_service.some(({ value }) => value === this.proposed().notify_service);
   }
 
   renderMode() {
@@ -179,6 +195,7 @@ class SunisCard extends HTMLElement {
     } else if (this.tab === "settings" && this.data.admin) {
       container.innerHTML = this.settings();
       this.renderPreview();
+      this.updateTestButton();
     } else if (this.tab === "history") container.innerHTML = this.history();
     else container.innerHTML = this.flow();
   }
@@ -229,11 +246,25 @@ class SunisCard extends HTMLElement {
   }
 
   history() {
-    return `<section class="surface log"><h3>Logboek</h3>${this.data.history.length ? this.data.history.map((entry) =>
+    return `<section class="surface log"><div class="section-title"><h3>Logboek</h3>
+      <label>Tijdsbereik <select id="history-range">${[0, 1, 2, 4, 6, 8, 12, 24, 48, 72].map((hours) =>
+      `<option value="${hours}" ${hours === this.historyHours ? "selected" : ""}>${hours ? hours + " uur" : "Alles"}</option>`).join("")}</select></label>
+      </div><div id="history-entries">${this.historyEntries()}</div></section>`;
+  }
+
+  renderHistoryEntries() {
+    const entries = this.byId("history-entries");
+    if (entries) entries.innerHTML = this.historyEntries();
+  }
+
+  historyEntries() {
+    const cutoff = this.historyHours ? Date.now() - this.historyHours * 3600000 : 0;
+    const entries = this.data.history.filter((entry) => Date.parse(entry.at) >= cutoff);
+    return entries.length ? entries.map((entry) =>
       `<article><time datetime="${escape(entry.at)}">${escape(new Date(entry.at).toLocaleString("nl-NL", { dateStyle: "short", timeStyle: "medium" }))}</time>
       <div><b>${escape(entry.action)}</b><p>${escape(entry.reason)}</p>${entry.cause ? `<small>${escape(entry.cause)}</small>` : ""}</div>
       <span class="tag neutral">${escape(modes[entry.mode])} · ${escape(target(entry.target))}</span></article>`).join("") :
-      '<p>Er zijn nog geen besluiten vastgelegd.</p>'}</section>`;
+      '<p>Geen besluiten in dit tijdsbereik.</p>';
   }
 
   settings() {
@@ -244,9 +275,18 @@ class SunisCard extends HTMLElement {
         `<button data-action="group" data-value="${escape(group)}" aria-current="${group === this.group}">${escape(group)}</button>`).join("")}</div>
       <form><div class="setting headings"><span>Instelling</span><span>Huidig</span><span>Mijn nieuwe waarde</span><span>Advies</span></div>
       ${fields.filter(([, field]) => field.group === this.group).map(([key, field]) => this.setting(key, field)).join("")}
+      ${this.group === "Meldingen en export" ? this.notificationPreview() : ""}
       <footer><button type="button" data-action="discard">Concept wissen</button>
       <button type="button" data-action="preview">Bekijk effect</button><button type="button" class="primary" data-action="save">Opslaan</button></footer></form>
       <div id="preview" tabindex="-1"></div></section>`;
+  }
+
+  notificationPreview() {
+    const example = this.data.notification_example;
+    return example ? `<section class="preview"><h4>Voorbeeldmelding</h4>
+      <p><strong>${escape(example.title)}</strong><br>${escape(example.message)}</p>
+      <button id="notification-test" type="button" data-action="test_notification" disabled>Verstuur testmelding</button>
+    </section>` : "";
   }
 
   setting(key, field) {

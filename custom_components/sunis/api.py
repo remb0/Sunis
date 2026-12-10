@@ -3,9 +3,15 @@ import probatio as vol
 
 from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components import websocket_api
-from homeassistant.core import Context, callback
+from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 
 from .settings import DOMAIN, FIELDS
+
+NOTIFICATION_EXAMPLE = {
+    "title": "Sunis · Test",
+    "message": "Voorbeeld: Sunis adviseert het zonnescherm in te trekken vanwege wind.",
+}
 
 
 def instance(hass, connection, msg):
@@ -28,7 +34,8 @@ def get_status(hass, connection, msg):
         result = dict(status=controller.snapshot, history=list(controller.history),
                       admin=connection.user.is_admin, cover_entity=controller.settings["cover_entity"])
         if connection.user.is_admin:
-            result.update(fields=FIELDS, settings=controller.settings, revision=controller.revision)
+            result.update(fields=FIELDS, settings=controller.settings, revision=controller.revision,
+                          notification_example=NOTIFICATION_EXAMPLE)
         connection.send_result(msg["id"], result)
 
 
@@ -84,13 +91,37 @@ async def update(hass, connection, msg):
         connection.send_error(msg["id"], "invalid_settings", "Ongeldige opdracht.")
         return
     try:
-        await controller.update(operation, value, msg.get("revision"), Context(user_id=connection.user.id))
+        await controller.update(operation, value, msg.get("revision"), connection.context(msg))
     except ValueError as err:
         connection.send_error(msg["id"], "invalid_settings", str(err))
     else:
         connection.send_result(msg["id"], {"revision": controller.revision})
 
 
+@websocket_api.websocket_command({
+    vol.Required("type"): "sunis/test_notification",
+    vol.Required("service"): str,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def test_notification(hass, connection, msg):
+    controller = instance(hass, connection, msg)
+    if controller is None:
+        return
+    service = msg["service"]
+    name = service.removeprefix("notify.")
+    if not service.startswith("notify.mobile_app_") or not hass.services.has_service("notify", name):
+        connection.send_error(msg["id"], "unknown_service", "Kies een beschikbare mobiele meldingsactie.")
+        return
+    try:
+        payload = controller.notification_data(NOTIFICATION_EXAMPLE["title"], NOTIFICATION_EXAMPLE["message"])
+        await hass.services.async_call("notify", name, payload, blocking=True, context=connection.context(msg))
+    except HomeAssistantError as error:
+        connection.send_error(msg["id"], "notification_failed", str(error))
+    else:
+        connection.send_result(msg["id"])
+
+
 def register(hass):
-    for command in (get_status, choices, preview, update):
+    for command in (get_status, choices, preview, update, test_notification):
         websocket_api.async_register_command(hass, command)
