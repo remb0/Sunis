@@ -123,3 +123,5 @@ footer {display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;border-top:
 .trace li small {display:block;color:#546782}
 .trace-result {font-size:12px;background:#edf4fa;border-radius:7px;padding:8px;color:#294667}
 .log small {color:#576c86;font-size:11px}
+
+.log select {font:inherit;color:inherit;background:var(--card-background-color,#fff);border:1px solid #9aafbd;border-radius:6px;padding:4px 8px}

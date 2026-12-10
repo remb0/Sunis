@@ -35,6 +35,12 @@ class InstallationTest(unittest.IsolatedAsyncioTestCase):
             })
             self.assertEqual(entry["type"], FlowResultType.CREATE_ENTRY, entry)
             await hass.async_block_till_done()
+            notifications = []
+
+            async def notify(call):
+                notifications.append(call.data)
+
+            hass.services.async_register("notify", "mobile_app_example", notify)
             base_url = f"http://127.0.0.1:{port}"
             async with ClientSession() as session:
                 async with session.get(base_url + "/sunis-assets/sunis-card.js") as asset:
@@ -54,17 +60,24 @@ class InstallationTest(unittest.IsolatedAsyncioTestCase):
                         data = state["result"]
                         self.assertEqual(data["status"]["mode"], "shadow")
                         self.assertEqual(data["admin"], is_admin)
+                        expected_notifications = len(notifications)
+                        await ws.send_json({"id": 2, "type": "sunis/test_notification", "service": "notify.mobile_app_example"})
+                        self.assertEqual((await ws.receive_json())["success"], is_admin)
+                        self.assertEqual(len(notifications), expected_notifications + int(is_admin))
                         if is_admin:
-                            await ws.send_json({"id": 2, "type": "sunis/choices"})
+                            self.assertEqual(notifications[-1], data["notification_example"])
+                            await ws.send_json({"id": 3, "type": "sunis/test_notification", "service": "notify.mobile_app_missing"})
+                            self.assertFalse((await ws.receive_json())["success"])
+                            await ws.send_json({"id": 4, "type": "sunis/choices"})
                             self.assertTrue((await ws.receive_json())["success"])
                             draft = data["settings"] | {"wind_limit": 24}
-                            await ws.send_json({"id": 3, "type": "sunis/preview", "settings": draft})
+                            await ws.send_json({"id": 5, "type": "sunis/preview", "settings": draft})
                             self.assertTrue((await ws.receive_json())["success"])
-                            await ws.send_json({"id": 4, "type": "sunis/update", "operation": "settings",
+                            await ws.send_json({"id": 6, "type": "sunis/update", "operation": "settings",
                                                 "value": draft, "revision": 0})
                             self.assertTrue((await ws.receive_json())["success"])
                         else:
-                            await ws.send_json({"id": 4, "type": "sunis/update", "operation": "mode", "value": "paused"})
+                            await ws.send_json({"id": 6, "type": "sunis/update", "operation": "mode", "value": "paused"})
                             self.assertFalse((await ws.receive_json())["success"])
             self.assertTrue(await hass.config_entries.async_unload(entry["result"].entry_id))
             await hass.async_stop(force=True)
