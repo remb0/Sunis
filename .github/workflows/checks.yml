@@ -24,3 +24,4 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Controleer syntax dashboardkaart
         run: node --check custom_components/sunis/www/sunis-card.js
+# Nulmeting voor de CI-vergelijking.
